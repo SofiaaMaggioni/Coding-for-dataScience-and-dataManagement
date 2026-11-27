@@ -148,16 +148,16 @@ def plot_ranking_positions(comparison, rank_columns):
     return figure
 
 
-def plot_preparation_time_representation(comparison):
+def plot_category_representation(comparison, group_column, title, x_label):
     """Plot group over- or under-representation in each method's top recipes."""
     figure, ax = plt.subplots(figsize=(11, 6))
     difference_table = comparison.pivot(
-        index="time_group",
+        index=group_column,
         columns="method",
         values="difference_pp",
     )
-    time_group_order = comparison["time_group"].drop_duplicates()
-    difference_table = difference_table.reindex(time_group_order)
+    group_order = comparison[group_column].drop_duplicates()
+    difference_table = difference_table.reindex(group_order)
     method_order = [
         "Bayesian lower bound",
         "Bayesian average",
@@ -168,8 +168,8 @@ def plot_preparation_time_representation(comparison):
     difference_table.plot.bar(ax=ax)
 
     ax.axhline(0, color="black", linewidth=0.8)
-    ax.set_title("Preparation-time groups in each method's top 1% (ties included)")
-    ax.set_xlabel("Preparation time")
+    ax.set_title(title)
+    ax.set_xlabel(x_label)
     ax.set_ylabel("Difference from dataset share (percentage points)")
     ax.grid(axis="y", alpha=0.3)
     ax.set_axisbelow(True)
