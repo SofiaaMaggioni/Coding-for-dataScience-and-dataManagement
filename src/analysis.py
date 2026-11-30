@@ -22,7 +22,7 @@ def summarize_recipe_ratings(interactions_df):
     """
     valid_ratings = interactions_df[
         interactions_df["rating"] > 0
-    ].dropna(subset=["user_id", "recipe_id"])
+    ].dropna(subset=["user_id", "recipe_id"]) #drop rows with missing values in user_id or recipe_id
 
     rating_summary_df = valid_ratings.groupby("recipe_id")["rating"].agg(
         rating_count="count",
@@ -39,9 +39,10 @@ def summarize_recipe_ratings(interactions_df):
     rating_counts_df = rating_counts_df.reindex(columns=range(1, 6), fill_value=0)
     rating_counts_df.columns = [
         f"rating_{int(rating)}_count" for rating in rating_counts_df.columns
+        # this creates new column names like rating_1_count, rating_2_count, ..., rating_5_count
     ]
 
-    rating_summary_df = rating_summary_df.join(rating_counts_df)
+    rating_summary_df = rating_summary_df.join(rating_counts_df) #join the two dataframes on recipe_id, so that I have one dataframe with all the rating summary information
     return rating_summary_df.reset_index()
 
 
@@ -65,8 +66,8 @@ def add_rating_summary(recipes_df, rating_summary_df):
         Recipes joined with their rating counts and means.
     """
     return recipes_df.merge(
-        rating_summary_df,
-        how="left",
+        rating_summary_df, # previously calculated summary of ratings for each recipe
+        how="left", # all recipes are retained, even if they don't have any ratings
         left_on="id",
         right_on="recipe_id",
     )
@@ -82,7 +83,7 @@ if __name__ == "__main__":
     rated_recipes = recipes_with_ratings.dropna(subset=["rating_mean"])
     top_recipes = rated_recipes.sort_values(
         "rating_mean", ascending=False
-    ).head(10)
+    ).head(10) # find the top 10 recipes by rating_mean
 
     print(f"Number of recipes: {len(recipes_with_ratings):,}")
     print(f"Recipes with valid ratings: {len(rated_recipes):,}")

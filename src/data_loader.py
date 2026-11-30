@@ -4,7 +4,7 @@ import pandas as pd
 
 # Build the default data paths from this file's location.
 # This lets the script work even when it is launched outside the project folder.
-PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) #indicates the project directory -> src/data_loader.py
 DEFAULT_RAW_DIR = os.path.join(PROJECT_DIR, "data", "raw")
 DEFAULT_CLEAN_DIR = os.path.join(PROJECT_DIR, "data", "clean")
 
@@ -32,7 +32,7 @@ def inspect_missing_values(df, dataset_name="Dataset"):
     """
     Count the missing values in each column.
     """
-    missing_series = df.isna().sum()
+    missing_series = df.isna().sum() #missing values in each column of the dataframe
     print(f"\n--- Missing values in {dataset_name} ---")
     print(missing_series[missing_series > 0])
     return missing_series
@@ -46,10 +46,10 @@ def clean_interactions(df_interactions):
     excluded from the rating analysis.
     """
     clean_df = df_interactions.dropna(
-        subset=["user_id", "recipe_id", "rating"]
-    ).copy()
+        subset=["user_id", "recipe_id", "rating"] #delete rows with missing values in these columns
+    ).copy() #make a copy of the dataframe to avoid modifying the original dataframe
 
-    clean_df["rating"] = clean_df["rating"].astype(float)
+    clean_df["rating"] = clean_df["rating"].astype(float) #convert the rating column to float
 
     clean_df = clean_df[clean_df["rating"] > 0]
 
@@ -79,7 +79,7 @@ def save_clean_data(df_recipes, df_interactions, output_dir=DEFAULT_CLEAN_DIR):
     """
     Save the cleaned dataframes as CSV files.
     """
-    os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True) #create the output directory if it doesn't exist, exist_ok=True means that it won't raise an error if the directory already exists
 
     recipes_out = os.path.join(output_dir, "clean_recipes.csv")
     interactions_out = os.path.join(output_dir, "clean_interactions.csv")

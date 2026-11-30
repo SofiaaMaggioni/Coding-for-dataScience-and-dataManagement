@@ -1,6 +1,6 @@
 """Functions for ranking recipes with a Bayesian lower bound."""
 
-import numpy as np
+import numpy as np # for sqrt and other mathematical operations
 import pandas as pd
 
 
@@ -22,8 +22,8 @@ def simple_average_ranking(recipes_df):
     pandas.DataFrame
         Rated recipes sorted from highest to lowest simple average.
     """
-    rated_recipes = recipes_df.dropna(subset=["rating_mean"]).copy()
-    return rated_recipes.sort_values("rating_mean", ascending=False)
+    rated_recipes = recipes_df.dropna(subset=["rating_mean"]).copy() # at least one rating is required to compute a mean
+    return rated_recipes.sort_values("rating_mean", ascending=False) # sort the recipes by rating_mean in descending order, so that the highest rated recipes are at the top
 
 
 def bayesian_average_ranking(recipes_df, global_mean, m=25):
@@ -49,7 +49,7 @@ def bayesian_average_ranking(recipes_df, global_mean, m=25):
         Rated recipes sorted from highest to lowest Bayesian average.
     """
     rated_recipes = recipes_df.dropna(subset=["rating_mean"]).copy()
-    rating_count = rated_recipes["rating_count"]
+    rating_count = rated_recipes["rating_count"] # put valid rating into rating_count variable
 
     rated_recipes["bayesian_average_score"] = (
         rating_count * rated_recipes["rating_mean"] + m * global_mean
@@ -127,8 +127,8 @@ def wilson_ranking(recipes_df, z=1.96):
     total_ratings = rated_recipes["rating_count"]
     positive_ratings = (
         rated_recipes["rating_4_count"] + rated_recipes["rating_5_count"]
-    )
-    positive_fraction = positive_ratings / total_ratings
+    ) #count of positive ratings (4 or 5 stars)
+    positive_fraction = positive_ratings / total_ratings #proportion of positive ratings
 
     z_squared = z**2
     numerator = (
@@ -173,9 +173,9 @@ def compare_top_rankings(rankings, top_n=10):
     """
     top_recipes = pd.concat(
         [ranking.head(top_n)[["id", "name"]] for ranking in rankings.values()]
-    ).drop_duplicates(subset="id")
+    ).drop_duplicates(subset="id") # remove duplicate recipes
 
-    comparison = top_recipes.copy()
+    comparison = top_recipes.copy() # create a copy of the top recipes dataframe
 
     for method_name, ranking in rankings.items():
         method_ranks = ranking[["id"]].copy()
