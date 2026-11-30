@@ -148,32 +148,93 @@ def plot_ranking_positions(comparison, rank_columns):
     return figure
 
 
-def plot_category_representation(comparison, group_column, title, x_label):
-    """Plot group over- or under-representation in each method's top recipes."""
-    figure, ax = plt.subplots(figsize=(11, 6))
-    difference_table = comparison.pivot(
-        index=group_column,
-        columns="method",
-        values="difference_pp",
+def plot_category_ranking_positions(comparison, group_column, title):
+    """Plot overall and within-category ranks for top recipes.
+
+    Parameters
+    ----------
+    comparison : pandas.DataFrame
+        Output of a category ranking function in
+        ``src.recipe_characteristics``.
+    group_column : str
+        Name of the category column to use for point colours.
+    title : str
+        Figure title.
+
+    Returns
+    -------
+    plotly.graph_objects.Figure
+        Interactive scatter plot with one panel per ranking method.
+    """
+    import plotly.express as px
+
+    method_order = comparison["method"].drop_duplicates().tolist()
+    group_order = comparison[group_column].drop_duplicates().tolist()
+    max_rank = comparison["overall_rank"].max()
+    tick_values = [1]
+    while tick_values[-1] * 10 <= max_rank:
+        tick_values.append(tick_values[-1] * 10)
+
+    figure = px.scatter(
+        comparison,
+        x="overall_rank",
+        y="category_rank",
+        color=group_column,
+        facet_col="method",
+        facet_col_wrap=2,
+        hover_name="name",
+        hover_data={
+            "method": False,
+            "id": False,
+            group_column: True,
+            "overall_rank": ":,",
+            "category_rank": True,
+            "rank_gain": ":,",
+            "rating_count": ":,",
+            "score": ":.3f",
+        },
+        category_orders={
+            "method": method_order,
+            group_column: group_order,
+        },
+        title=title,
+        labels={
+            "overall_rank": "Overall rank (log scale)",
+            "category_rank": "Rank within category (1 = best)",
+            group_column: "Category",
+            "method": "Ranking method",
+        },
     )
-    group_order = comparison[group_column].drop_duplicates()
-    difference_table = difference_table.reindex(group_order)
-    method_order = [
-        "Bayesian lower bound",
-        "Bayesian average",
-        "Simple average",
-        "Wilson",
-    ]
-    difference_table = difference_table.reindex(columns=method_order)
-    difference_table.plot.bar(ax=ax)
-
-    ax.axhline(0, color="black", linewidth=0.8)
-    ax.set_title(title)
-    ax.set_xlabel(x_label)
-    ax.set_ylabel("Difference from dataset share (percentage points)")
-    ax.grid(axis="y", alpha=0.3)
-    ax.set_axisbelow(True)
-    ax.legend(title="Ranking method")
-
-    figure.tight_layout()
+    figure.update_traces(marker={"size": 10, "opacity": 0.8})
+    figure.for_each_annotation(
+        lambda annotation: annotation.update(
+            text=annotation.text.replace("method=", "")
+        )
+    )
+    figure.update_xaxes(
+        type="log",
+        tickmode="array",
+        tickvals=tick_values,
+        ticktext=[f"{value:,}".replace(",", ".") for value in tick_values],
+        showgrid=True,
+    )
+    figure.update_yaxes(
+        autorange="reversed",
+        tickmode="array",
+        tickvals=[1, 2, 3, 4, 5],
+        ticktext=["1 (best)", "2", "3", "4", "5"],
+        showgrid=True,
+    )
+    figure.update_layout(
+        height=750,
+        legend={
+            "title": "Category",
+            "orientation": "h",
+            "yanchor": "top",
+            "y": -0.2,
+            "xanchor": "center",
+            "x": 0.5,
+        },
+        margin={"b": 140},
+    )
     return figure
