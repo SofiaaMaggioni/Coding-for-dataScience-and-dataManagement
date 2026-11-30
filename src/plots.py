@@ -1,6 +1,6 @@
 """Plotting functions for the recipe ranking results."""
 
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt # for creating static plots
 
 
 def plot_top_rankings(rankings, top_n=10):
@@ -20,16 +20,17 @@ def plot_top_rankings(rankings, top_n=10):
         Figure containing one horizontal bar chart per method.
     """
     figure, axes = plt.subplots(nrows=2, ncols=2, figsize=(16, 12))
-    axes = axes.flatten()
+    axes = axes.flatten() #flatten the 2D array of axes into a 1D array for easier iteration
 
     for ax, (title, (ranking, score_column, scale_max)) in zip(
         axes, rankings.items()
     ):
-        top_recipes = ranking.head(top_n).iloc[::-1]
+        top_recipes = ranking.head(top_n).iloc[::-1] # get the top_n recipes and reverse the order for horizontal bar chart
+        # the 1st classified appears on thr top
         names = [
             f"{name} "
             f"(n={int(count)})"
-            for name, count in zip(
+            for name, count in zip( # zip the recipe names and their rating counts together to create a list of strings 
                 top_recipes["name"], top_recipes["rating_count"]
             )
         ]
@@ -48,8 +49,8 @@ def plot_top_rankings(rankings, top_n=10):
         for bar, score in zip(bars, scores):
             ax.text(
                 score - scale_max * 0.02,
-                bar.get_y() + bar.get_height() / 2,
-                f"{score:.3f}",
+                bar.get_y() + bar.get_height() / 2, # center the text vertically in the bar
+                f"{score:.3f}",  #show the score with 3 decimal places
                 va="center",
                 ha="right",
                 color="white",
@@ -80,7 +81,7 @@ def plot_ranking_positions(comparison, rank_columns):
         plotly.graph_objects.Figure
         Interactive figure containing one line per recipe.
     """
-    import plotly.express as px
+    import plotly.express as px # for creating interactive plots
 
     long_comparison = comparison.melt(
         id_vars="name",
@@ -101,7 +102,7 @@ def plot_ranking_positions(comparison, rank_columns):
         y="rank",
         color="name",
         hover_name="name",
-        markers=True,
+        markers=True, # add markers to the lines for better visibility of data points
         category_orders={"method": method_names},
         color_discrete_sequence=px.colors.qualitative.Alphabet,
         title="Recipe positions across ranking methods",
@@ -111,7 +112,7 @@ def plot_ranking_positions(comparison, rank_columns):
             "name": "Recipe",
         },
     )
-    figure.update_traces(
+    figure.update_traces( # add hover template to show recipe name, method, and position in the full ranking
         hovertemplate=(
             "<b>%{hovertext}</b><br>Method: %{x}<br>Position: %{y:,.0f}<extra></extra>"
         ),
