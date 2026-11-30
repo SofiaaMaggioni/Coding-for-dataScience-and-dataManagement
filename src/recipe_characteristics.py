@@ -7,10 +7,10 @@ def _group_recipes(rated_recipes, column, group_column, bins, labels):
     """Group rated recipes by a positive numeric characteristic."""
     grouped_recipes = rated_recipes.loc[
         rated_recipes[column] > 0
-    ].copy()
-    excluded_recipes = len(rated_recipes) - len(grouped_recipes)
+    ].copy() # make a copy of the dataframe to avoid modifying the original dataframe
+    excluded_recipes = len(rated_recipes) - len(grouped_recipes) # count the number of recipes that were excluded because they had a non-positive value in the specified column
 
-    grouped_recipes[group_column] = pd.cut(
+    grouped_recipes[group_column] = pd.cut( # assign each recipe to a group based on the specified column using the provided bins and labels
         grouped_recipes[column],
         bins=bins,
         labels=labels,
@@ -19,7 +19,7 @@ def _group_recipes(rated_recipes, column, group_column, bins, labels):
 
     group_frequency = grouped_recipes[group_column].value_counts(
         sort=False
-    ).to_frame(name="recipe_count")
+    ).to_frame(name="recipe_count") # new table with the counts of recipes in each group, sorted by the order of the labels
     group_frequency["percentage"] = (
         group_frequency["recipe_count"] / len(grouped_recipes) * 100
     ).round(2)
@@ -52,9 +52,9 @@ def _rank_within_groups(rankings, column, group_column, bins, labels, top_n):
             group_column, observed=False
         ).cumcount() + 1
         grouped_recipes["rank_gain"] = (
-            grouped_recipes["overall_rank"] - grouped_recipes["category_rank"]
+            grouped_recipes["overall_rank"] - grouped_recipes["category_rank"] # calculate the difference between the overall rank and the category rank for each recipe
         )
-        grouped_recipes["score"] = grouped_recipes[score_column]
+        grouped_recipes["score"] = grouped_recipes[score_column] # assign the score for each recipe based on the specified score column
 
         for group in labels:
             top_recipes = grouped_recipes.loc[
