@@ -40,7 +40,7 @@ The project compares four methods:
 
 ## Category analysis
 
-Recipes are grouped by preparation time and number of ingredients. For each ranking method, the analysis compares each group's share in the rated dataset with its share in that method's top 1%. The difference is reported in percentage points. Ties at the top 1% cutoff are handled proportionally so tied recipes are not selected arbitrarily.
+Recipes are grouped by preparation time and number of ingredients. For each ranking method, the notebook lists the top five recipes within each group and compares their positions in the filtered ranking with their positions in the full ranking. Interactive scatter plots show each recipe's overall rank against its rank within the selected group. Filtering changes the comparison set, not the recipe's score or its order relative to other recipes in the same group.
 
 The preparation-time groups are 1–30, 31–60, 61–120, 121–1,440, and over 1,440 minutes. The ingredient-count groups are 1–5, 6–10, 11–15, and over 15 ingredients.
 
