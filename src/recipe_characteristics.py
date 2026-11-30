@@ -1,6 +1,4 @@
-"""Analyses of rankings by preparation time, ingredients, and tags."""
-
-import math
+"""Analyses of recipe rankings by preparation time and ingredient count."""
 
 import pandas as pd
 
@@ -29,87 +27,67 @@ def _group_recipes(rated_recipes, column, group_column, bins, labels):
     return grouped_recipes, group_frequency, excluded_recipes
 
 
-def _compare_rankings_by_group(rankings, group_column, group_frequency, top_percent):
-    """Compare group shares in each ranking's top percentage."""
-    first_ranking, _ = next(iter(rankings.values()))
-    top_recipe_count = math.ceil(len(first_ranking) * top_percent / 100)
-    comparison_rows = []
-
-    for method_name, (ranking, score_column) in rankings.items():
-        cutoff_score = ranking[score_column].iloc[top_recipe_count - 1]
-        better_recipes = ranking[score_column] > cutoff_score
-        tied_recipes = ranking[score_column] == cutoff_score
-        slots_for_ties = top_recipe_count - better_recipes.sum()
-        tie_weight = slots_for_ties / tied_recipes.sum()
-
-        ranked_recipes = ranking.copy()
-        ranked_recipes["top_weight"] = 0.0
-        ranked_recipes.loc[better_recipes, "top_weight"] = 1.0
-        ranked_recipes.loc[tied_recipes, "top_weight"] = tie_weight
-        top_group_weights = ranked_recipes.groupby(
-            group_column, observed=False
-        )["top_weight"].sum()
-
-        for group, row in group_frequency.iterrows():
-            top_group_count = top_group_weights.loc[group]
-            top_percentage = top_group_count / top_recipe_count * 100
-            difference = top_percentage - row["percentage"]
-
-            comparison_rows.append(
-                {
-                    "method": method_name,
-                    group_column: group,
-                    "dataset_percentage": row["percentage"],
-                    "top_percentage": round(top_percentage, 2),
-                    "difference_pp": round(difference, 2),
-                }
-            )
-
-    return pd.DataFrame(comparison_rows), top_recipe_count
-
-
-def _compare_characteristic(
-    rankings, column, group_column, bins, labels, top_percent
-):
-    """Prepare a characteristic group for each ranking and compare them."""
-    grouped_rankings = {}
-    group_frequency = None
+def _rank_within_groups(rankings, column, group_column, bins, labels, top_n):
+    """Return top recipes in each group with their overall positions."""
+    ranking_tables = []
     excluded_recipes = 0
+    eligible_recipes = 0
 
     for method_name, (ranking, score_column) in rankings.items():
-        grouped_recipes, frequency, excluded_count = _group_recipes(
-            ranking, column, group_column, bins, labels
+        ranked_recipes = ranking.copy()
+        ranked_recipes["overall_rank"] = range(1, len(ranked_recipes) + 1)
+
+        grouped_recipes = ranked_recipes.loc[
+            ranked_recipes[column] > 0
+        ].copy()
+        excluded_count = len(ranked_recipes) - len(grouped_recipes)
+
+        grouped_recipes[group_column] = pd.cut(
+            grouped_recipes[column],
+            bins=bins,
+            labels=labels,
+            include_lowest=True,
         )
-        grouped_rankings[method_name] = (grouped_recipes, score_column)
+        grouped_recipes["category_rank"] = grouped_recipes.groupby(
+            group_column, observed=False
+        ).cumcount() + 1
+        grouped_recipes["rank_gain"] = (
+            grouped_recipes["overall_rank"] - grouped_recipes["category_rank"]
+        )
+        grouped_recipes["score"] = grouped_recipes[score_column]
 
-        if group_frequency is None:
-            group_frequency = frequency
-            excluded_recipes = excluded_count
+        for group in labels:
+            top_recipes = grouped_recipes.loc[
+                grouped_recipes[group_column] == group
+            ].head(top_n).copy()
+            top_recipes["method"] = method_name
+            ranking_tables.append(top_recipes)
 
-    comparison, top_recipe_count = _compare_rankings_by_group(
-        grouped_rankings, group_column, group_frequency, top_percent
-    )
-    return comparison, top_recipe_count, excluded_recipes
+        excluded_recipes = excluded_count
+        eligible_recipes = len(grouped_recipes)
+
+    comparison = pd.concat(ranking_tables, ignore_index=True)
+    comparison = comparison[
+        [
+            "method",
+            group_column,
+            "id",
+            "category_rank",
+            "overall_rank",
+            "rank_gain",
+            "name",
+            "rating_count",
+            "score",
+        ]
+    ]
+    return comparison, eligible_recipes, excluded_recipes
 
 
-def compare_preparation_time_rankings(rankings, top_percent=1):
-    """Compare preparation-time groups in each method's top-ranked recipes.
+def rank_recipes_by_preparation_time(rankings, top_n=5):
+    """List top recipes within each preparation-time group.
 
-    Recipes with missing or non-positive preparation times are excluded.
-    Ties at the top-percent cutoff share the remaining places equally.
-
-    Parameters
-    ----------
-    rankings : dict
-        Mapping of method names to (ranked dataframe, score column) pairs.
-    top_percent : int, optional
-        Percentage of eligible recipes to compare. Defaults to 1.
-
-    Returns
-    -------
-    tuple
-        Comparison table, target number of recipes in the top group, and the
-        number of recipes excluded for invalid preparation time.
+    Each recipe keeps its score and overall rank. The category rank is its
+    position after recipes outside its preparation-time group are filtered out.
     """
     time_bins = [0, 30, 60, 120, 1440, float("inf")]
     time_labels = [
@@ -119,34 +97,16 @@ def compare_preparation_time_rankings(rankings, top_percent=1):
         "121-1,440 min",
         ">1,440 min",
     ]
-    return _compare_characteristic(
-        rankings,
-        "minutes",
-        "time_group",
-        time_bins,
-        time_labels,
-        top_percent,
+    return _rank_within_groups(
+        rankings, "minutes", "time_group", time_bins, time_labels, top_n
     )
 
 
-def compare_ingredient_count_rankings(rankings, top_percent=1):
-    """Compare ingredient-count groups in each method's top-ranked recipes.
+def rank_recipes_by_ingredient_count(rankings, top_n=5):
+    """List top recipes within each ingredient-count group.
 
-    Recipes with missing or non-positive ingredient counts are excluded.
-    Ties at the top-percent cutoff share the remaining places equally.
-
-    Parameters
-    ----------
-    rankings : dict
-        Mapping of method names to (ranked dataframe, score column) pairs.
-    top_percent : int, optional
-        Percentage of eligible recipes to compare. Defaults to 1.
-
-    Returns
-    -------
-    tuple
-        Comparison table, target number of recipes in the top group, and the
-        number of recipes excluded for invalid ingredient count.
+    Each recipe keeps its score and overall rank. The category rank is its
+    position after recipes outside its ingredient-count group are filtered out.
     """
     ingredient_bins = [0, 5, 10, 15, float("inf")]
     ingredient_labels = [
@@ -155,13 +115,13 @@ def compare_ingredient_count_rankings(rankings, top_percent=1):
         "11-15 ingredients",
         ">15 ingredients",
     ]
-    return _compare_characteristic(
+    return _rank_within_groups(
         rankings,
         "n_ingredients",
         "ingredient_group",
         ingredient_bins,
         ingredient_labels,
-        top_percent,
+        top_n,
     )
 
 
